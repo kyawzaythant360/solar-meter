@@ -1,0 +1,119 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: EMS Facility Management API
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 30
+    MemorySize: 256
+    Environment:
+      Variables:
+        DB_HOST: your-db-host
+        DB_NAME: your-db-name
+        DB_USER: your-db-user
+        DB_PASS: your-db-password
+        DB_PORT: "5432"
+
+Resources:
+
+  EMSApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: ems-dev-api
+      StageName: dev
+      EndpointConfiguration: REGIONAL
+      Cors:
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowOrigin: "'*'"
+
+  # --------------------------------------------------
+  # Facility Register
+  # --------------------------------------------------
+  FacilityRegisterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: fn-ems-dev-web-facility-register
+      Handler: facility_register.lambda_handler
+      CodeUri: .
+      Events:
+        RegisterFacility:
+          Type: Api
+          Properties:
+            RestApiId: !Ref EMSApi
+            Path: /facilities
+            Method: POST
+
+  # --------------------------------------------------
+  # Facility Search
+  # --------------------------------------------------
+  FacilitySearchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: fn-ems-dev-web-facility-search
+      Handler: facility_search.lambda_handler
+      CodeUri: .
+      Events:
+        SearchFacility:
+          Type: Api
+          Properties:
+            RestApiId: !Ref EMSApi
+            Path: /facilities
+            Method: GET
+
+  # --------------------------------------------------
+  # Facility Update Init (Get by ID)
+  # --------------------------------------------------
+  FacilityUpdateInitFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: fn-ems-dev-web-facility-update-init
+      Handler: facility_update_init.lambda_handler
+      CodeUri: .
+      Events:
+        GetFacility:
+          Type: Api
+          Properties:
+            RestApiId: !Ref EMSApi
+            Path: /facilities/{id}
+            Method: GET
+
+  # --------------------------------------------------
+  # Facility Update
+  # --------------------------------------------------
+  FacilityUpdateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: fn-ems-dev-web-facility-update
+      Handler: facility_update.lambda_handler
+      CodeUri: .
+      Events:
+        UpdateFacility:
+          Type: Api
+          Properties:
+            RestApiId: !Ref EMSApi
+            Path: /facilities/{id}
+            Method: PUT
+
+  # --------------------------------------------------
+  # Facility Delete (Soft Delete)
+  # --------------------------------------------------
+  FacilityDeleteFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: fn-ems-dev-web-facility-delete
+      Handler: facility_delete.lambda_handler
+      CodeUri: .
+      Events:
+        DeleteFacility:
+          Type: Api
+          Properties:
+            RestApiId: !Ref EMSApi
+            Path: /facilities/{id}
+            Method: DELETE
+
+Outputs:
+  EMSApiUrl:
+    Description: EMS API Gateway endpoint
+    Value: !Sub "https://${EMSApi}.execute-api.${AWS::Region}.amazonaws.com/dev"
